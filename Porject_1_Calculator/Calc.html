@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+        }
+
+        .calculator {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            width: 340px;
+        }
+
+        .display {
+            width: 100%;
+            height: 80px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            padding: 15px;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+
+        .display .expression {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            min-height: 20px;
+            word-wrap: break-word;
+        }
+
+        .display .current-value {
+            font-size: 2rem;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            padding: 20px;
+            border-radius: 12px;
+            border: none;
+            outline: none;
+            font-size: 1.25rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: rgba(255, 255, 255, 0.1);
+            color: #f8fafc;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.operator {
+            background: #3b82f6;
+            color: #ffffff;
+        }
+
+        button.operator:hover {
+            background: #2563eb;
+        }
+
+        button.clear {
+            background: #ef4444;
+            color: #ffffff;
+        }
+
+        button.clear:hover {
+            background: #dc2626;
+        }
+
+        button.equal {
+            background: #10b981;
+            color: #ffffff;
+            grid-column: span 2;
+        }
+
+        button.equal:hover {
+            background: #059669;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div class="current-value" id="result">0</div>
+        </div>
+        <div class="buttons">
+            <button class="clear" onclick="clearDisplay()">C</button>
+            <button onclick="appendValue('/')" class="operator">÷</button>
+            <button onclick="appendValue('*')" class="operator">×</button>
+            <button onclick="deleteLast()" class="operator">⌫</button>
+
+            <button onclick="appendValue('7')">7</button>
+            <button onclick="appendValue('8')">8</button>
+            <button onclick="appendValue('9')">9</button>
+            <button onclick="appendValue('-')" class="operator">−</button>
+
+            <button onclick="appendValue('4')">4</button>
+            <button onclick="appendValue('5')">5</button>
+            <button onclick="appendValue('6')">6</button>
+            <button onclick="appendValue('+')" class="operator">+</button>
+
+            <button onclick="appendValue('1')">1</button>
+            <button onclick="appendValue('2')">2</button>
+            <button onclick="appendValue('3')">3</button>
+            
+            <button onclick="calculate()" class="equal">=</button>
+            <button onclick="appendValue('0')">0</button>
+            <button onclick="appendValue('.')">.</button>
+        </div>
+    </div>
+
+    <script>
+        const resultDisplay = document.getElementById('result');
+        const expressionDisplay = document.getElementById('expression');
+        let currentInput = '';
+        let shouldResetDisplay = false;
+
+        function appendValue(value) {
+            if (shouldResetDisplay && !isNaN(value)) {
+                currentInput = '';
+                shouldResetDisplay = false;
+            } else if (shouldResetDisplay && isNaN(value)) {
+                shouldResetDisplay = false;
+            }
+
+            // Prevent multiple consecutive operators
+            const lastChar = currentInput.slice(-1);
+            if (['+', '-', '*', '/'].includes(value) && ['+', '-', '*', '/'].includes(lastChar)) {
+                currentInput = currentInput.slice(0, -1) + value;
+                updateDisplay();
+                return;
+            }
+
+            // Prevent multiple decimals in one number
+            if (value === '.') {
+                const parts = currentInput.split(/[\+\-\*\/]/);
+                if (parts[parts.length - 1].includes('.')) return;
+            }
+
+            if (currentInput === '0' && !isNaN(value) && value !== '.') {
+                currentInput = value;
+            } else {
+                currentInput += value;
+            }
+            updateDisplay();
+        }
+
+        function clearDisplay() {
+            currentInput = '';
+            expressionDisplay.innerText = '';
+            resultDisplay.innerText = '0';
+        }
+
+        function deleteLast() {
+            currentInput = currentInput.toString().slice(0, -1);
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            // Convert operators to user-friendly symbols for display
+            let formattedInput = currentInput
+                .replace(/\*/g, ' × ')
+                .replace(/\//g, ' ÷ ')
+                .replace(/\+/g, ' + ')
+                .replace(/-/g, ' − ');
+            
+            resultDisplay.innerText = formattedInput || '0';
+        }
+
+        function calculate() {
+            if (!currentInput) return;
+            
+            try {
+                // Using Function instead of eval for safer execution
+                const result = new Function(`return ${currentInput}`)();
+                
+                // Format expression for the top layout
+                let formattedExpr = currentInput
+                    .replace(/\*/g, ' × ')
+                    .replace(/\//g, ' ÷ ')
+                    .replace(/\+/g, ' + ')
+                    .replace(/-/g, ' − ');
+
+                expressionDisplay.innerText = formattedExpr + ' =';
+                
+                // Handle division by zero or invalid calculations smoothly
+                if (!isFinite(result)) {
+                    resultDisplay.innerText = 'Error';
+                    currentInput = '';
+                } else {
+                    // Limit decimals to 8 places max to avoid layout breaking
+                    resultDisplay.innerText = Number(result.toFixed(8)).toString();
+                    currentInput = result.toString();
+                }
+                shouldResetDisplay = true;
+            } catch (error) {
+                resultDisplay.innerText = 'Error';
+                currentInput = '';
+            }
+        }
+    </script>
+</body>
+</html>
